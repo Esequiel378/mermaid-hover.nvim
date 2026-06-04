@@ -10,6 +10,8 @@
   <img alt="Tests: plenary" src="https://img.shields.io/badge/tests-plenary%20busted-green.svg">
 </p>
 
+![mermaid-hover.nvim demo](demo/mermaid-hover.gif)
+
 Press `K` inside a mermaid fence:
 
 ```text
