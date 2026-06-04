@@ -52,10 +52,25 @@ require("mermaid-hover").setup({
   keymap = "K",          -- buffer-local trigger; "" to disable
   filetypes = { "markdown" },
   border = "rounded",
+  winblend = 0,          -- float transparency; 0 = opaque (diagrams need a solid backdrop)
   max_width = 120,
   max_height = 40,
   lsp_fallback = true,   -- outside a mermaid block, K falls through to vim.lsp.buf.hover
 })
+```
+
+> If your config sets a global `vim.opt.winblend`, the float would otherwise
+> inherit it and the buffer text would bleed through the diagram. This plugin
+> forces `winblend = 0` by default for that reason.
+
+### Tightening large diagrams
+
+`mermaid-ascii` spaces nodes generously (`paddingX`/`paddingY` default to 5),
+so big `flowchart TD` graphs render tall and sparse. Pass tighter spacing via
+`args`:
+
+```lua
+require("mermaid-hover").setup({ args = { "-x", "3", "-y", "2" } })
 ```
 
 ### Coexisting with an LSP `K` mapping

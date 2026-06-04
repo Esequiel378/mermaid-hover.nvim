@@ -5,6 +5,7 @@ return {
   keymap = "K", -- buffer-local trigger; set to "" to disable
   filetypes = { "markdown" }, -- where the keymap is attached
   border = "rounded", -- floating window border (see nvim_open_win)
+  winblend = 0, -- float transparency; 0 = opaque so diagrams stay legible
   max_width = 120, -- clamp the float width
   max_height = 40, -- clamp the float height
   lsp_fallback = true, -- when not in a mermaid block, fall through to LSP hover (preserves K)

@@ -12,4 +12,12 @@ describe("window.open", function()
 
     vim.api.nvim_win_close(res.win, true)
   end)
+
+  it("forces an opaque float regardless of the global winblend", function()
+    vim.o.winblend = 10 -- simulate a config that blends all windows
+    local res = window.open({ "x" }, {})
+    assert.are.equal(0, vim.api.nvim_get_option_value("winblend", { win = res.win }))
+    vim.api.nvim_win_close(res.win, true)
+    vim.o.winblend = 0
+  end)
 end)
