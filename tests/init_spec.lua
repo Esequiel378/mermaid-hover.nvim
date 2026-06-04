@@ -99,4 +99,39 @@ describe("mermaid-hover.hover", function()
     end
     assert.is_true(found) -- our render won
   end)
+
+  it("focuses the existing float on a second hover (KK) instead of re-rendering", function()
+    local calls = 0
+    local fake = function(_, _, on_exit)
+      calls = calls + 1
+      on_exit({ code = 0, stdout = "PEEK\n", stderr = "" })
+    end
+    mh.setup({ keymap = "", system = fake, lsp_fallback = false })
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "```mermaid", "graph TD", "A-->B", "```" })
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+
+    local function count_floats()
+      local n = 0
+      for _, w in ipairs(vim.api.nvim_list_wins()) do
+        if vim.api.nvim_win_get_config(w).relative ~= "" then
+          n = n + 1
+        end
+      end
+      return n
+    end
+
+    mh.hover() -- first press: peek
+    vim.wait(200, function() return false end)
+    assert.are.equal(1, count_floats())
+
+    mh.hover() -- second press: focus, do not render again
+    vim.wait(100, function() return false end)
+    assert.are.equal(1, count_floats()) -- no second float
+    assert.are.equal(1, calls) -- render ran only once
+    -- we are now inside the float (its config is relative, not "")
+    assert.is_truthy(vim.api.nvim_win_get_config(vim.api.nvim_get_current_win()).relative ~= "")
+  end)
 end)

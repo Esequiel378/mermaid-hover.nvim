@@ -39,6 +39,10 @@ art in a floating window — powered by
 Put your cursor inside a ```` ```mermaid ```` block and press **`K`** (default).
 A floating window shows the ASCII render; it closes on the next cursor move.
 
+Press **`K` again** (`KK`) while the peek is open to **enter** the float — now it
+is focusable so you can scroll/pan large diagrams that don't fit. Press **`q`** or
+**`<Esc>`** to close it.
+
 `:MermaidHover` does the same thing as a command.
 
 ## Configuration

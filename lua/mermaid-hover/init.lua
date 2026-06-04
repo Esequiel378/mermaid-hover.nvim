@@ -60,6 +60,12 @@ end
 --- Detect the mermaid block under the cursor, render it, and show the result
 --- in a floating window. Notifies (without erroring) when there is nothing to do.
 function M.hover()
+  -- Second press (KK): enter the open peek float so it can be scrolled/panned.
+  if window.is_open() then
+    window.focus()
+    return
+  end
+
   local bufnr = vim.api.nvim_get_current_buf()
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
   local row = vim.api.nvim_win_get_cursor(0)[1]

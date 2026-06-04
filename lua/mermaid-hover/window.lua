@@ -1,5 +1,8 @@
 local M = {}
 
+-- The single active hover float (peek). Tracked so a second hover can focus it.
+local state = { win = nil, buf = nil, augroup = nil }
+
 -- Widest line by display width, so box-drawing output isn't clipped.
 local function content_width(lines)
   local w = 1
@@ -9,13 +12,32 @@ local function content_width(lines)
   return w
 end
 
+--- @return boolean whether a hover float is currently open
+function M.is_open()
+  return state.win ~= nil and vim.api.nvim_win_is_valid(state.win)
+end
+
+--- Close the active hover float (if any) and clear its auto-close autocmds.
+function M.close()
+  if state.augroup then
+    pcall(vim.api.nvim_del_augroup_by_id, state.augroup)
+    state.augroup = nil
+  end
+  if M.is_open() then
+    pcall(vim.api.nvim_win_close, state.win, true)
+  end
+  state.win, state.buf = nil, nil
+end
+
 --- Open a non-focusable scratch float at the cursor showing `lines`.
 --- Closes itself on the next cursor move or when the source buffer is left.
 --- @param lines string[]
---- @param cfg table { border?: string|table, max_width?: integer, max_height?: integer }
+--- @param cfg table { border?, winblend?, max_width?, max_height? }
 --- @return table { win: integer, buf: integer }
 function M.open(lines, cfg)
   cfg = cfg or {}
+  M.close() -- replace any existing peek
+
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.api.nvim_set_option_value("modifiable", false, { buf = buf })
@@ -43,19 +65,44 @@ function M.open(lines, cfg)
   -- themselves into overlapping garbage.
   vim.api.nvim_set_option_value("wrap", false, { win = win })
 
-  -- Auto-close on the next cursor move or buffer leave in the source window.
-  local group = vim.api.nvim_create_augroup("MermaidHoverClose", { clear = false })
+  state.win, state.buf = win, buf
+
+  -- Auto-close the peek on the next cursor move / buffer leave. focus() cancels
+  -- this group so the focused, scrollable view persists.
+  state.augroup = vim.api.nvim_create_augroup("MermaidHoverClose", { clear = true })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "BufLeave", "InsertEnter" }, {
-    group = group,
+    group = state.augroup,
     once = true,
     callback = function()
-      if vim.api.nvim_win_is_valid(win) then
-        vim.api.nvim_win_close(win, true)
-      end
+      M.close()
     end,
   })
 
   return { win = win, buf = buf }
+end
+
+--- Enter the active peek float so it can be scrolled/panned. Cancels the
+--- auto-close, makes the window focusable, and binds q/<Esc> to dismiss it.
+--- @return boolean whether there was a float to focus
+function M.focus()
+  if not M.is_open() then
+    return false
+  end
+
+  -- Stop the peek from auto-closing once we move into / scroll it.
+  if state.augroup then
+    pcall(vim.api.nvim_del_augroup_by_id, state.augroup)
+    state.augroup = nil
+  end
+
+  pcall(vim.api.nvim_win_set_config, state.win, { focusable = true })
+  vim.api.nvim_set_current_win(state.win)
+
+  for _, key in ipairs({ "q", "<Esc>" }) do
+    vim.keymap.set("n", key, M.close, { buffer = state.buf, nowait = true, desc = "Close mermaid hover" })
+  end
+
+  return true
 end
 
 return M

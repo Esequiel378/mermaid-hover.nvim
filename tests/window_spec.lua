@@ -27,4 +27,24 @@ describe("window.open", function()
     assert.is_false(vim.api.nvim_get_option_value("wrap", { win = res.win }))
     vim.api.nvim_win_close(res.win, true)
   end)
+
+  it("focus() enters the float and stops it auto-closing", function()
+    local res = window.open({ "line one", "line two" }, {})
+    assert.is_true(window.is_open())
+
+    assert.is_true(window.focus())
+    assert.are.equal(res.win, vim.api.nvim_get_current_win())
+
+    -- a cursor move would dismiss the peek; once focused it must persist
+    vim.api.nvim_exec_autocmds("CursorMoved", {})
+    assert.is_true(vim.api.nvim_win_is_valid(res.win))
+
+    window.close()
+    assert.is_false(window.is_open())
+  end)
+
+  it("focus() returns false when no float is open", function()
+    window.close()
+    assert.is_false(window.focus())
+  end)
 end)
