@@ -20,4 +20,11 @@ describe("window.open", function()
     vim.api.nvim_win_close(res.win, true)
     vim.o.winblend = 0
   end)
+
+  it("disables wrap so wide diagrams are not garbled", function()
+    vim.o.wrap = true -- global default; box-drawing must not wrap
+    local res = window.open({ string.rep("x", 200) }, { max_width = 40 })
+    assert.is_false(vim.api.nvim_get_option_value("wrap", { win = res.win }))
+    vim.api.nvim_win_close(res.win, true)
+  end)
 end)

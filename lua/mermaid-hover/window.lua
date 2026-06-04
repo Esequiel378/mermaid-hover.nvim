@@ -39,6 +39,9 @@ function M.open(lines, cfg)
   -- A diagram needs an opaque backdrop. Override any global 'winblend' so the
   -- buffer underneath doesn't bleed through the box-drawing whitespace.
   vim.api.nvim_set_option_value("winblend", cfg.winblend or 0, { win = win })
+  -- Never wrap: box-drawing lines wider than the float must clip, not fold over
+  -- themselves into overlapping garbage.
+  vim.api.nvim_set_option_value("wrap", false, { win = win })
 
   -- Auto-close on the next cursor move or buffer leave in the source window.
   local group = vim.api.nvim_create_augroup("MermaidHoverClose", { clear = false })
