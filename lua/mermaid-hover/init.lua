@@ -9,6 +9,17 @@ local opts = vim.deepcopy(require("mermaid-hover.config"))
 --- Configure the plugin: merge user options, register :MermaidHover and the
 --- buffer-local keymap on the configured filetypes.
 --- @param user table|nil
+-- Attach the buffer-local trigger keymap.
+local function attach_keymap(buf)
+  if not (opts.keymap and opts.keymap ~= "") then
+    return
+  end
+  vim.keymap.set("n", opts.keymap, M.hover, {
+    buffer = buf,
+    desc = "Mermaid hover (ASCII render)",
+  })
+end
+
 function M.setup(user)
   opts = vim.tbl_deep_extend("force", vim.deepcopy(require("mermaid-hover.config")), user or {})
 
@@ -16,19 +27,34 @@ function M.setup(user)
     M.hover()
   end, { desc = "Render the mermaid block under the cursor as ASCII" })
 
-  if opts.keymap and opts.keymap ~= "" then
-    local group = vim.api.nvim_create_augroup("MermaidHoverSetup", { clear = true })
-    vim.api.nvim_create_autocmd("FileType", {
-      group = group,
-      pattern = opts.filetypes,
-      callback = function(ev)
-        vim.keymap.set("n", opts.keymap, M.hover, {
-          buffer = ev.buf,
-          desc = "Mermaid hover (ASCII render)",
-        })
-      end,
-    })
-  end
+  local group = vim.api.nvim_create_augroup("MermaidHoverSetup", { clear = true })
+
+  -- Bind on FileType (covers buffers with no language server).
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = opts.filetypes,
+    callback = function(ev)
+      attach_keymap(ev.buf)
+    end,
+  })
+
+  -- A language server attaching often buffer-maps the same key (e.g. K -> hover),
+  -- clobbering ours. Re-assert on LspAttach, deferred so it runs *after* the
+  -- server's own synchronous mapping. hover() falls back to LSP hover when the
+  -- cursor isn't in a mermaid block, so this loses nothing.
+  vim.api.nvim_create_autocmd("LspAttach", {
+    group = group,
+    callback = function(ev)
+      if not vim.tbl_contains(opts.filetypes, vim.bo[ev.buf].filetype) then
+        return
+      end
+      vim.schedule(function()
+        if vim.api.nvim_buf_is_valid(ev.buf) then
+          attach_keymap(ev.buf)
+        end
+      end)
+    end,
+  })
 end
 
 --- Detect the mermaid block under the cursor, render it, and show the result
@@ -40,7 +66,11 @@ function M.hover()
 
   local block = detect.find_block(lines, row)
   if not block then
-    vim.notify("mermaid-hover: cursor is not inside a ```mermaid block", vim.log.levels.INFO)
+    if opts.lsp_fallback then
+      (opts.lsp_hover or vim.lsp.buf.hover)()
+    else
+      vim.notify("mermaid-hover: cursor is not inside a ```mermaid block", vim.log.levels.INFO)
+    end
     return
   end
 

@@ -54,8 +54,18 @@ require("mermaid-hover").setup({
   border = "rounded",
   max_width = 120,
   max_height = 40,
+  lsp_fallback = true,   -- outside a mermaid block, K falls through to vim.lsp.buf.hover
 })
 ```
+
+### Coexisting with an LSP `K` mapping
+
+Many configs map `K` to `vim.lsp.buf.hover` on `LspAttach`. Because that mapping is
+applied *after* `FileType`, it would otherwise clobber this plugin's `K`. The plugin
+re-asserts its keymap on `LspAttach` (deferred so it wins), and `hover()` falls back to
+LSP hover when the cursor isn't in a ```` ```mermaid ```` block — so `K` does the right
+thing in both places. Set `lsp_fallback = false` to get a notification instead of LSP
+hover outside mermaid blocks.
 
 ## Development
 
